@@ -1,0 +1,53 @@
+# ICBTC — frontend.
+# Build and push the image first:
+#   docker build -t <registry>/icbtc-frontend:latest frontend/
+#   docker push <registry>/icbtc-frontend:latest
+# then set image: below to your registry path.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: icbtc-frontend
+  namespace: icbtc
+  labels:
+    app: icbtc-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: icbtc-frontend
+  template:
+    metadata:
+      labels:
+        app: icbtc-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: icbtc-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: icbtc-frontend
+  namespace: icbtc
+spec:
+  selector:
+    app: icbtc-frontend
+  ports:
+    - port: 80
+      targetPort: 80

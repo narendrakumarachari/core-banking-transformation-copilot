@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- structured JSON logging. One JSON object per log line
+     (no extra dependency: this is a plain Logback pattern, not a JSON
+     encoder library, so message text has its double quotes stripped to
+     keep the line valid JSON — it is machine-parseable structure, not a
+     guarantee that arbitrary message content round-trips byte-for-byte).
+     Console only: the demo runs without a log aggregator. -->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}","level":"%level","thread":"%thread","logger":"%logger{36}","message":"%replace(%msg){'\"',''}"}%n</pattern>
+        </encoder>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+    </root>
+</configuration>

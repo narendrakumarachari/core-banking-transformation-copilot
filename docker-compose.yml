@@ -1,0 +1,110 @@
+# ICBTC - Docker Compose for the microservice platform.
+#   db (PostgreSQL 16 + pgvector, one database per service) - kafka (Apache Kafka, KRaft)
+#   core-banking-service - data-quality-service - notification-service - api-gateway - frontend
+# Without Docker, use start-icbtc.ps1 (same services, local Kafka broker, local PostgreSQL or H2).
+#
+#   docker compose up --build        then open http://localhost:5173
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: icbtc_core
+      POSTGRES_USER: icbtc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-icbtc_dev_only}
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    volumes:
+      - icbtc-db-data:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U icbtc -d icbtc_core"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  # Kafbat UI - browse topics and events at http://localhost:8085. No login here, so it is
+  # read-only and published on 127.0.0.1 only.
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    environment:
+      DYNAMIC_CONFIG_ENABLED: "false"
+      KAFKA_CLUSTERS_0_NAME: icbtc
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_READONLY: "true"
+    ports: ["127.0.0.1:${KAFKA_UI_PORT:-8085}:8080"]
+    depends_on:
+      kafka: { condition: service_started }
+
+  core-banking-service:
+    build: ./backend
+    environment:
+      SERVER_PORT: "8081"
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/icbtc_core
+      SPRING_DATASOURCE_USERNAME: icbtc
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-icbtc_dev_only}
+      ICBTC_JWT_SECRET: ${ICBTC_JWT_SECRET:?Set ICBTC_JWT_SECRET (see backend/.env.example)}
+      ICBTC_DEMO_PASSWORD: ${ICBTC_DEMO_PASSWORD:?Set ICBTC_DEMO_PASSWORD}
+      ICBTC_LLM_PROVIDER: ${ICBTC_LLM_PROVIDER:-mock}
+      ICBTC_LLM_API_KEY: ${ICBTC_LLM_API_KEY:-}
+      ICBTC_KAFKA_ENABLED: "true"
+      ICBTC_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ICBTC_DATA_QUALITY_URL: http://data-quality-service:8084
+    depends_on:
+      db: { condition: service_healthy }
+      kafka: { condition: service_started }
+
+  data-quality-service:
+    build: ./services/data-quality-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/icbtc_dq
+      SPRING_DATASOURCE_USERNAME: icbtc
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-icbtc_dev_only}
+      ICBTC_JWT_SECRET: ${ICBTC_JWT_SECRET}
+      ICBTC_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      db: { condition: service_healthy }
+
+  notification-service:
+    build: ./services/notification-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/icbtc_notify
+      SPRING_DATASOURCE_USERNAME: icbtc
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-icbtc_dev_only}
+      ICBTC_JWT_SECRET: ${ICBTC_JWT_SECRET}
+      ICBTC_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ICBTC_NOTIFY_WEBHOOK_URL: ${ICBTC_NOTIFY_WEBHOOK_URL:-}
+    depends_on:
+      db: { condition: service_healthy }
+      kafka: { condition: service_started }
+
+  api-gateway:
+    build: ./services/api-gateway
+    environment:
+      ICBTC_CORE_URL: http://core-banking-service:8081
+      ICBTC_DATA_QUALITY_URL: http://data-quality-service:8084
+      ICBTC_NOTIFICATION_URL: http://notification-service:8083
+      # The gateway health page probes HTTP health endpoints; the Kafka container has none, so it shows DOWN there.
+      ICBTC_KAFKA_BROKER_URL: http://kafka:9092
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    depends_on: [core-banking-service, data-quality-service, notification-service]
+
+  frontend:
+    build: ./frontend
+    ports: ["${FRONTEND_PORT:-5173}:80"]
+    depends_on: [api-gateway]
+
+volumes:
+  icbtc-db-data:

@@ -1,0 +1,20 @@
+# ICBTC — non-secret configuration.
+# Secrets (JWT secret, demo password, DB password, LLM key) live in
+# secret.yaml — never put a real value in this file.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: icbtc-config
+  namespace: icbtc
+data:
+  SPRING_PROFILES_ACTIVE: "postgres"
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://icbtc-postgres:5432/icbtc"
+  SPRING_DATASOURCE_USERNAME: "icbtc"
+  ICBTC_LLM_PROVIDER: "mock"
+  ICBTC_LLM_MODEL: "gemini-3.6-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash"
+  # Event streaming (managed Kafka cluster address).
+  ICBTC_KAFKA_ENABLED: "true"
+  ICBTC_KAFKA_BOOTSTRAP_SERVERS: "<kafka-bootstrap:9092>"
+  ICBTC_DATA_QUALITY_URL: "http://icbtc-data-quality:8084"
+  ICBTC_RATE_LIMIT_LOGIN_PER_MINUTE: "5"
+  ICBTC_RATE_LIMIT_ASK_PER_MINUTE: "30"

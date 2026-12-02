@@ -1,0 +1,83 @@
+# ICBTC microservices on Kubernetes.
+# The core service is in backend.yaml (Service icbtc-backend:8080). This file adds the
+# API gateway (the only Service the Ingress routes /api to), the data-quality and
+# notification services. Kafka is expected as a managed cluster (MSK, Confluent, Event Hubs,
+# Strimzi): set ICBTC_KAFKA_BOOTSTRAP_SERVERS in configmap.yaml and ICBTC_KAFKA_ENABLED=true.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: icbtc-api-gateway, namespace: icbtc }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: icbtc-api-gateway } }
+  template:
+    metadata: { labels: { app: icbtc-api-gateway } }
+    spec:
+      containers:
+        - name: api-gateway
+          image: icbtc-api-gateway:latest
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: ICBTC_CORE_URL, value: "http://icbtc-backend:8080" }
+            - { name: ICBTC_DATA_QUALITY_URL, value: "http://icbtc-data-quality:8084" }
+            - { name: ICBTC_NOTIFICATION_URL, value: "http://icbtc-notification:8083" }
+          readinessProbe: { httpGet: { path: /gateway-actuator/health, port: 8080 }, initialDelaySeconds: 10 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: icbtc-api-gateway, namespace: icbtc }
+spec:
+  selector: { app: icbtc-api-gateway }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: icbtc-data-quality, namespace: icbtc }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: icbtc-data-quality } }
+  template:
+    metadata: { labels: { app: icbtc-data-quality } }
+    spec:
+      containers:
+        - name: data-quality-service
+          image: icbtc-data-quality-service:latest
+          ports: [{ containerPort: 8084 }]
+          envFrom: [{ configMapRef: { name: icbtc-config } }, { secretRef: { name: icbtc-secrets } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://icbtc-postgres:5432/icbtc_dq" }
+          readinessProbe: { httpGet: { path: /actuator/health, port: 8084 }, initialDelaySeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 384Mi }, limits: { memory: 768Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: icbtc-data-quality, namespace: icbtc }
+spec:
+  selector: { app: icbtc-data-quality }
+  ports: [{ port: 8084, targetPort: 8084 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: icbtc-notification, namespace: icbtc }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: icbtc-notification } }
+  template:
+    metadata: { labels: { app: icbtc-notification } }
+    spec:
+      containers:
+        - name: notification-service
+          image: icbtc-notification-service:latest
+          ports: [{ containerPort: 8083 }]
+          envFrom: [{ configMapRef: { name: icbtc-config } }, { secretRef: { name: icbtc-secrets } }]
+          env:
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://icbtc-postgres:5432/icbtc_notify" }
+          readinessProbe: { httpGet: { path: /actuator/health, port: 8083 }, initialDelaySeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 384Mi }, limits: { memory: 768Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: icbtc-notification, namespace: icbtc }
+spec:
+  selector: { app: icbtc-notification }
+  ports: [{ port: 8083, targetPort: 8083 }]

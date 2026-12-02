@@ -1,0 +1,31 @@
+# ICBTC — Ingress template.
+# Replace icbtc.example.com with your host and add your TLS issuer/
+# certificate annotations. TLS is terminated at the ingress; the backend
+# itself serves plain HTTP on port 8080.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: icbtc
+  namespace: icbtc
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: icbtc.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: icbtc-api-gateway
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: icbtc-frontend
+                port:
+                  number: 80

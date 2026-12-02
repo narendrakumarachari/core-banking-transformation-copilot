@@ -1,0 +1,4 @@
+DOCUMENT: {title}
+<<<
+{content}
+>>>

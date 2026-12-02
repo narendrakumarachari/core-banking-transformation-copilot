@@ -1,0 +1,27 @@
+# ICBTC — gitignore (Tier 5, GC5.4)
+# Build outputs
+target/
+node_modules/
+dist/
+*.log
+# Environment / secrets — never commit these
+.env
+*.env
+icbtc-local-env.txt
+# Python bytecode caches
+__pycache__/
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+# Maven wrapper / local repo artefacts that do not belong in the repo
+*.jar
+*.war
+# Runtime state written by start-icbtc.ps1 (local H2 databases, service logs)
+data/
+logs/
+# Playwright scratch output (the recorded walkthroughs live in docs/walkthroughs)
+frontend/test-results/
+frontend/playwright-report/

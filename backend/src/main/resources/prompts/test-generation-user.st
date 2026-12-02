@@ -1,0 +1,6 @@
+REQUIREMENT CLAUSES:
+{clauses}
+
+AFFECTED APPLICATION: {application}
+RELEVANT MAPPINGS: {mappings}
+KNOWN RISKS: {risks}

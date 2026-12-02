@@ -1,0 +1,29 @@
+/* ICBTC frontend — MUI owns component styling; keep only page-level resets here. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background-color: #f4f6f8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  /* Stop iOS/Android from inflating text after rotating the phone. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  /* Long IDs, URLs and file names wrap instead of widening the page on phones. */
+  overflow-wrap: break-word;
+}
+
+pre {
+  overflow-wrap: anywhere;
+}

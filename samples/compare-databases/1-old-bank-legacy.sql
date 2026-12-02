@@ -1,0 +1,22 @@
+-- OLD bank system (legacy core). Upload this as the LEGACY schema.
+
+CREATE TABLE CUSTOMER_MASTER (
+    CUST_NO      CHAR(10)     NOT NULL,
+    CUST_NAME    VARCHAR(80)  NOT NULL,
+    CUST_DOB     CHAR(8),
+    EMAIL        VARCHAR(100),
+    CUST_EMAIL   VARCHAR(100),
+    PHONE        VARCHAR(15),
+    FAX_NO       VARCHAR(15),
+    BRANCH_CODE  CHAR(4)      NOT NULL,
+    PRIMARY KEY (CUST_NO)
+);
+
+CREATE TABLE ACCOUNT_MASTER (
+    ACCT_NO      CHAR(12)      NOT NULL,
+    ACCT_TYPE    CHAR(2)       NOT NULL,
+    BAL_AMT      DECIMAL(15,2) NOT NULL,
+    INT_RATE     DECIMAL(5,3),
+    OPEN_DATE    CHAR(8)       NOT NULL,
+    PRIMARY KEY (ACCT_NO)
+);

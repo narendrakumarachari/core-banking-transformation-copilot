@@ -1,0 +1,35 @@
+{
+  "version": "golden-set@v1",
+  "questions": [
+    {"id": "Q1", "question": "What is the savings account interest rate?", "expectedDocument": "ABC Bank Savings Account", "expectedFacts": ["3.25"]},
+    {"id": "Q2", "question": "What rate of return do customers earn on their deposits?", "expectedDocument": "ABC Bank Savings Account", "expectedFacts": ["3.25"]},
+    {"id": "Q3", "question": "What are the steps to investigate a failed payment?", "expectedDocument": "Payment Failure Investigation Workflow", "expectedFacts": ["transaction reference"]},
+    {"id": "Q4", "question": "What KYC documents are needed to onboard a customer?", "expectedDocument": "KYC and AML Onboarding Policy Summary", "expectedFacts": ["photo id", "proof of address"]},
+    {"id": "Q5", "question": "When does the nightly batch run?", "expectedDocument": "Core Banking Nightly Batch Schedule", "expectedFacts": ["22:00"]},
+    {"id": "Q6", "question": "How are legacy amounts converted during migration?", "expectedDocument": "Data Migration Field-Mapping Guide", "expectedFacts": ["100"]},
+    {"id": "Q7", "question": "Above what loan amount must employment be verified?", "expectedDocument": "Loan Origination Process", "expectedFacts": ["25,000"]},
+    {"id": "Q8", "question": "What is the arranged overdraft limit?", "expectedDocument": "Overdraft Policy", "expectedFacts": ["1,000"]},
+    {"id": "Q9", "question": "How is daily interest accrued and rounded?", "expectedDocument": "Interest Accrual and Posting Rules", "expectedFacts": ["365"]},
+    {"id": "Q10", "question": "How long does the bank have to resolve a card dispute?", "expectedDocument": "Card Disputes and Chargebacks", "expectedFacts": ["10 business days"]},
+    {"id": "Q11", "question": "Which ISO 20022 message replaces MT103?", "expectedDocument": "ISO 20022 Payments Migration Notes", "expectedFacts": ["pacs.008"]},
+    {"id": "Q12", "question": "How much notice must customers get before a fee increase?", "expectedDocument": "Customer Notification Standards", "expectedFacts": ["30 days"]},
+    {"id": "Q13", "question": "How long are transaction records retained?", "expectedDocument": "Data Retention and Privacy Policy", "expectedFacts": ["7 years"]},
+    {"id": "Q14", "question": "What prevents a payment from being posted twice?", "expectedDocument": "Ledger Posting and Reconciliation Standard", "expectedFacts": ["idempotency"]},
+    {"id": "Q15", "question": "How long must old and new systems run in parallel before cut-over?", "expectedDocument": "Modernization Coexistence and Cut-over Approach", "expectedFacts": ["two full business cycles"]},
+    {"id": "Q16", "question": "Who won the football world cup in 2022?", "expectedDocument": null, "expectedFacts": []}
+  ],
+  "requirements": [
+    {"id": "R1", "text": "Customers must receive an SMS within 5 minutes when an outgoing payment fails. The payment engine must retry timeouts up to three times.", "expectedSystems": ["Payment Engine"], "expectedRegulations": ["CONSUMER-DUTY", "ISO-20022"]},
+    {"id": "R2", "text": "Introduce a tiered savings interest rate: 3.5% up to 10,000 USD and 2% above. Interest must be accrued daily and posted monthly by the nightly batch.", "expectedSystems": ["Savings Account", "Batch Processing"], "expectedRegulations": ["SOX"]},
+    {"id": "R3", "text": "New business customers must pass KYC verification including beneficial owners before a loan account is opened.", "expectedSystems": ["Customer Onboarding", "Loan Management"], "expectedRegulations": ["KYC-AML"]}
+  ],
+  "mappings": [
+    {"field": "CUST_NO", "type": "CHAR(10)", "sample": "C000012345", "expected": "Customer.customerNumber"},
+    {"field": "CUST_FNM", "type": "CHAR(30)", "sample": "Ada", "expected": "Customer.firstName"},
+    {"field": "CUST_LNM", "type": "CHAR(30)", "sample": "Lovelace", "expected": "Customer.lastName"},
+    {"field": "CUST_DOB", "type": "CHAR(8)", "sample": "19851231", "expected": "Customer.dateOfBirth"},
+    {"field": "CUST_EML", "type": "VARCHAR(80)", "sample": "ada@example.com", "expected": "Customer.email"},
+    {"field": "CUST_ADDR", "type": "VARCHAR(120)", "sample": "1 Main St", "expected": "Customer.address"},
+    {"field": "CUST_PH", "type": "CHAR(15)", "sample": "555-010-2000", "expected": "Customer.phone"}
+  ]
+}

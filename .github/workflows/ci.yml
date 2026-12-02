@@ -1,0 +1,57 @@
+# ICBTC continuous integration.
+# Builds and tests every microservice and the frontend on each push / pull request.
+# No LLM calls: the backend tests use the offline mock provider, and the AI
+# evaluation harness runs as a regression gate (AiCapabilitiesIntegrationTest).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-and-services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and test all microservices
+        run: mvn -B verify
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: "**/target/surefire-reports"
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  container-images:
+    runs-on: ubuntu-latest
+    needs: [backend-and-services, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build every service image (validates the Dockerfiles)
+        run: docker compose build
+        env:
+          ICBTC_JWT_SECRET: ci-only-not-a-secret-ci-only-not-a-secret-00
+          ICBTC_DEMO_PASSWORD: ci-only
